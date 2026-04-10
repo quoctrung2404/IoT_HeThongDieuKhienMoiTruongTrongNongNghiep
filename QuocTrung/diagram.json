@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "author": "CU Anonymous",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "soil", "top": -50, "left": -200, "attrs": {} },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht1",
+      "top": -160,
+      "left": 20,
+      "attrs": { "temperature": "29.9", "humidity": "75" }
+    },
+    { "type": "wokwi-relay-module", "id": "relay1", "top": 9.8, "left": 153.6, "attrs": {} },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn1",
+      "top": 111.8,
+      "left": 182.4,
+      "attrs": { "color": "green", "xray": "1" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "soil:VCC", "esp:3V3", "red", [ "v10.3", "h155.61" ] ],
+    [ "soil:GND", "esp:GND.1", "black", [ "v135.1", "h175.61" ] ],
+    [ "soil:SIG", "esp:34", "green", [ "v48.7", "h165.61" ] ],
+    [ "dht1:VCC", "esp:3V3", "red", [] ],
+    [ "dht1:GND", "esp:GND.2", "black", [] ],
+    [ "dht1:SDA", "esp:15", "green", [ "h80.3", "v217.9" ] ],
+    [ "relay1:VCC", "esp:3V3", "red", [ "v-58.2", "h-145.39" ] ],
+    [ "relay1:GND", "esp:GND.3", "black", [ "h-15.6", "v37.4" ] ],
+    [ "relay1:IN", "esp:22", "green", [] ],
+    [ "btn1:1.l", "esp:GND.3", "green", [ "h-38.4", "v-38.4" ] ],
+    [ "btn1:2.l", "esp:4", "green", [ "h0" ] ]
+  ],
+  "dependencies": {}
+}

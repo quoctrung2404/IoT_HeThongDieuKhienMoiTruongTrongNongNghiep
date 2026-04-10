@@ -1,0 +1,520 @@
+[
+    {
+        "id": "tab1",
+        "type": "tab",
+        "label": "HỆ THỐNG TƯỚI CÂY TỰ ĐỘNG",
+        "disabled": false,
+        "info": ""
+    },
+    {
+        "id": "mqtt1",
+        "type": "mqtt in",
+        "z": "tab1",
+        "name": "ESP32 HOME",
+        "topic": "esp32/home",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "901a5f9e156407a8",
+        "nl": false,
+        "rap": false,
+        "inputs": 0,
+        "x": 140,
+        "y": 100,
+        "wires": [
+            [
+                "func1"
+            ]
+        ]
+    },
+    {
+        "id": "func1",
+        "type": "function",
+        "z": "tab1",
+        "name": "Tách dữ liệu",
+        "func": "let d = msg.payload;\n\n// parse JSON\nif (typeof d === \"string\") {\n    try {\n        d = JSON.parse(d);\n    } catch (e) {\n        return null;\n    }\n}\n\n// lấy mode đã lưu (ưu tiên dashboard)\nlet mode = flow.get(\"mode\") || d[\"Chế độ\"];\n\nreturn [\n    { payload: d[\"Nhiệt độ\"] },        // 1\n    { payload: d[\"Độ ẩm KK\"] },        // 2\n    { payload: d[\"Độ ẩm đất\"] },       // 3\n    { payload: d[\"Trạng thái bơm\"] },  // 4\n    { payload: mode },                 // 5\n    { payload: d },                    // 6 -> email\n    { payload: d }                     // 7 -> AUTO\n];",
+        "outputs": 7,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 340,
+        "y": 100,
+        "wires": [
+            [
+                "g1"
+            ],
+            [
+                "g2"
+            ],
+            [
+                "g3"
+            ],
+            [
+                "txt1"
+            ],
+            [
+                "txt2"
+            ],
+            [
+                "e5f2942bf4bfa90f"
+            ],
+            [
+                "d25108dbf59ab0c1"
+            ]
+        ]
+    },
+    {
+        "id": "g1",
+        "type": "ui_gauge",
+        "z": "tab1",
+        "name": "",
+        "group": "group1",
+        "order": 1,
+        "width": 7,
+        "height": 3,
+        "gtype": "gage",
+        "title": "Nhiệt độ",
+        "label": "*C",
+        "format": "{{value}}",
+        "min": 0,
+        "max": 50,
+        "colors": [
+            "#00b500",
+            "#e6e600",
+            "#ca3838"
+        ],
+        "seg1": "",
+        "seg2": "",
+        "diff": false,
+        "className": "",
+        "x": 580,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "g2",
+        "type": "ui_gauge",
+        "z": "tab1",
+        "name": "Độ ẩm KK",
+        "group": "group1",
+        "order": 2,
+        "width": 7,
+        "height": 3,
+        "gtype": "gage",
+        "title": "Độ ẩm KK",
+        "label": "%",
+        "format": "{{value}}",
+        "min": 0,
+        "max": 100,
+        "colors": [
+            "#00b500",
+            "#e6e600",
+            "#ca3838"
+        ],
+        "seg1": "",
+        "seg2": "",
+        "diff": false,
+        "className": "",
+        "x": 590,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "g3",
+        "type": "ui_gauge",
+        "z": "tab1",
+        "name": "",
+        "group": "group1",
+        "order": 4,
+        "width": 7,
+        "height": 3,
+        "gtype": "gage",
+        "title": "Độ ẩm đất",
+        "label": "",
+        "format": "{{value}}",
+        "min": 0,
+        "max": 5000,
+        "colors": [
+            "#00b500",
+            "#e6e600",
+            "#ca3838"
+        ],
+        "seg1": "",
+        "seg2": "",
+        "diff": false,
+        "className": "",
+        "x": 590,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "txt1",
+        "type": "ui_text",
+        "z": "tab1",
+        "group": "group2",
+        "order": 1,
+        "width": 6,
+        "height": 1,
+        "name": "",
+        "label": "Trạng thái bơm",
+        "format": "{{msg.payload}}",
+        "layout": "",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": "",
+        "color": "#000000",
+        "x": 600,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "txt2",
+        "type": "ui_text",
+        "z": "tab1",
+        "group": "group2",
+        "order": 2,
+        "width": 6,
+        "height": 1,
+        "name": "",
+        "label": "Chế độ",
+        "format": "{{msg.payload}}",
+        "layout": "",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": "",
+        "color": "#000000",
+        "x": 580,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "e5f2942bf4bfa90f",
+        "type": "function",
+        "z": "tab1",
+        "name": "Gửi email",
+        "func": "let d = msg.payload;\nif (!d) return null;\n\nlet lastSent = flow.get(\"lastSent\") || 0;\nlet now = Date.now();\n\n// chống spam 5 phút\nif (now - lastSent < 300000) return null;\n\n// điều kiện gửi\nif (d[\"Chế độ\"] === \"AUTO\" && d[\"Độ ẩm đất\"] < 2000) {\n\n    flow.set(\"lastSent\", now);\n\n    msg.topic = \"Cảnh báo đất khô\";\n    msg.payload =\n        \"Độ ẩm đất: \" + d[\"Độ ẩm đất\"] +\n        \"\\nNhiệt độ: \" + d[\"Nhiệt độ\"] + \"°C\" +\n        \"\\nĐộ ẩm KK: \" + d[\"Độ ẩm KK\"] + \"%\" +\n        \"\\n→ Cần tưới nước!\";\n\n    return msg;\n}\n\nreturn null;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 580,
+        "y": 240,
+        "wires": [
+            [
+                "3db2006565182e93"
+            ]
+        ]
+    },
+    {
+        "id": "d25108dbf59ab0c1",
+        "type": "function",
+        "z": "tab1",
+        "name": "AUTO điều khiển bơm",
+        "func": "let d = msg.payload;\nif (!d) return null;\n\nlet threshold = 2000;\nlet lastPump = flow.get(\"lastPump\") || \"\";\n\n// lấy mode từ dashboard (ưu tiên)\nlet mode = flow.get(\"mode\") || d[\"Chế độ\"];\n\nif (mode === \"AUTO\") {\n\n    let newState = (d[\"Độ ẩm đất\"] < threshold) ? \"ON\" : \"OFF\";\n\n    if (newState !== lastPump) {\n        flow.set(\"lastPump\", newState);\n        return { payload: newState };\n    }\n}\n\nreturn null;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 620,
+        "y": 300,
+        "wires": [
+            [
+                "b0765a989442f6ee"
+            ]
+        ]
+    },
+    {
+        "id": "b0765a989442f6ee",
+        "type": "mqtt out",
+        "z": "tab1",
+        "name": "Pump",
+        "topic": "esp32/pump",
+        "qos": "0",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "901a5f9e156407a8",
+        "x": 830,
+        "y": 360,
+        "wires": []
+    },
+    {
+        "id": "6184c10d3f5d3005",
+        "type": "ui_switch",
+        "z": "tab1",
+        "name": "",
+        "label": "AUTO / MANUAL",
+        "tooltip": "",
+        "group": "group2",
+        "order": 3,
+        "width": 6,
+        "height": 1,
+        "passthru": true,
+        "decouple": "false",
+        "topic": "topic",
+        "topicType": "msg",
+        "style": "",
+        "onvalue": "AUTO",
+        "onvalueType": "str",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": "MANUAL",
+        "offvalueType": "str",
+        "officon": "",
+        "offcolor": "",
+        "animate": false,
+        "className": "",
+        "x": 170,
+        "y": 360,
+        "wires": [
+            [
+                "a3d86906841d6bb1"
+            ]
+        ]
+    },
+    {
+        "id": "a3d86906841d6bb1",
+        "type": "function",
+        "z": "tab1",
+        "name": "Lưu mode",
+        "func": "flow.set(\"mode\", msg.payload);\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 390,
+        "y": 360,
+        "wires": [
+            [
+                "d67fe5333057d9d5"
+            ]
+        ]
+    },
+    {
+        "id": "64f515cb87620188",
+        "type": "function",
+        "z": "tab1",
+        "name": "Chỉ cho MANUAL",
+        "func": "let mode = flow.get(\"mode\") || \"AUTO\";\n\nif (mode === \"MANUAL\") {\n    return msg;\n}\n\nreturn null;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 630,
+        "y": 480,
+        "wires": [
+            [
+                "b0765a989442f6ee"
+            ]
+        ]
+    },
+    {
+        "id": "d67fe5333057d9d5",
+        "type": "mqtt out",
+        "z": "tab1",
+        "name": "Mode",
+        "topic": "esp32/mode",
+        "qos": "0",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "901a5f9e156407a8",
+        "x": 590,
+        "y": 380,
+        "wires": []
+    },
+    {
+        "id": "70bda9f2e391c423",
+        "type": "ui_switch",
+        "z": "tab1",
+        "name": "",
+        "label": "Bật bơm",
+        "tooltip": "",
+        "group": "group2",
+        "order": 4,
+        "width": 6,
+        "height": 1,
+        "passthru": true,
+        "decouple": "false",
+        "topic": "topic",
+        "topicType": "msg",
+        "style": "",
+        "onvalue": "ON",
+        "onvalueType": "str",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": "OFF",
+        "offvalueType": "str",
+        "officon": "",
+        "offcolor": "",
+        "animate": false,
+        "className": "",
+        "x": 400,
+        "y": 480,
+        "wires": [
+            [
+                "64f515cb87620188"
+            ]
+        ]
+    },
+    {
+        "id": "3db2006565182e93",
+        "type": "e-mail",
+        "z": "tab1",
+        "server": "smtp.gmail.com",
+        "port": "465",
+        "authtype": "BASIC",
+        "saslformat": true,
+        "token": "oauth2Response.access_token",
+        "secure": true,
+        "tls": true,
+        "name": "22T1020780@husc.edu.vn",
+        "dname": "",
+        "x": 900,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "5e4527cf8b6a7f59",
+        "type": "ui_spacer",
+        "z": "tab1",
+        "name": "spacer",
+        "group": "group1",
+        "order": 3,
+        "width": 3,
+        "height": 1
+    },
+    {
+        "id": "6c43557e2256dc45",
+        "type": "ui_spacer",
+        "z": "tab1",
+        "name": "spacer",
+        "group": "group1",
+        "order": 5,
+        "width": 4,
+        "height": 1
+    },
+    {
+        "id": "9bc44d0480aa9231",
+        "type": "ui_spacer",
+        "z": "tab1",
+        "name": "spacer",
+        "group": "group1",
+        "order": 6,
+        "width": 3,
+        "height": 1
+    },
+    {
+        "id": "e4e099c3824f06c3",
+        "type": "ui_spacer",
+        "z": "tab1",
+        "name": "spacer",
+        "group": "group1",
+        "order": 7,
+        "width": 4,
+        "height": 1
+    },
+    {
+        "id": "7086301c86b62266",
+        "type": "ui_spacer",
+        "z": "tab1",
+        "name": "spacer",
+        "group": "group1",
+        "order": 8,
+        "width": 3,
+        "height": 1
+    },
+    {
+        "id": "45d9c24520b1d6a9",
+        "type": "ui_spacer",
+        "z": "tab1",
+        "name": "spacer",
+        "group": "group1",
+        "order": 9,
+        "width": 4,
+        "height": 1
+    },
+    {
+        "id": "901a5f9e156407a8",
+        "type": "mqtt-broker",
+        "name": "TUOICAY",
+        "broker": "broker.hivemq.com",
+        "port": "1883",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "group1",
+        "type": "ui_group",
+        "name": "GIÁM SÁT THÔNG TIN",
+        "tab": "ui_tab1",
+        "order": 1,
+        "disp": true,
+        "width": 14,
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "group2",
+        "type": "ui_group",
+        "name": "ĐIỀU KHIỂN BƠM",
+        "tab": "ui_tab1",
+        "order": 2,
+        "disp": true,
+        "width": 6,
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "ui_tab1",
+        "type": "ui_tab",
+        "name": "HỆ THỐNG ĐIỀU KHIỂN MÔI TRƯỜNG",
+        "icon": "dashboard",
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "7eb414aefd8a3588",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-dashboard": "3.6.6",
+            "node-red-node-email": "5.2.1"
+        }
+    }
+]
